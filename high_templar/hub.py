@@ -11,6 +11,10 @@ import logging
 
 logger = logging.getLogger()
 
+# Disconnect a client with this many waiting messages. Default for projects that do not set it in their asgi.py
+MAX_PENDING_SENDS = 1000
+
+
 class NoPermissionException(Exception):
     pass
 
@@ -203,7 +207,12 @@ class Hub:
 
             async def send_message(subscription, data):
                 connection = subscription.connection
+                if connection.pending_sends >= self.app.config.get('MAX_PENDING_SENDS', MAX_PENDING_SENDS):
+                    connection.drop()
+                    return
+
                 connection.app.hub.hub_status.ws_messages_send_queued += 1
+                connection.pending_sends += 1
 
                 try:
                     await connection.send({
@@ -215,6 +224,8 @@ class Hub:
                 except Exception as e:
                     connection.app.hub.hub_status.ws_messages_send_error += 1
                     connection.app.logger.warning("Error when sending message: {}".format(e))
+                finally:
+                    connection.pending_sends -= 1
 
 
             for permission in message_permissions:

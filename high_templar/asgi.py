@@ -7,6 +7,7 @@ class Settings:
     API_URL = os.environ.get('CY_BINDER_INTERNAL', 'http://wiremock:8080/api/')
     API_SOCKET = os.environ.get('CY_BINDER_SOCKET')
     USER_ID_PATH = ['user', 'data', 'id']
+    MAX_PENDING_SENDS = int(os.environ.get('CY_WS_MAX_PENDING_SENDS', 1000))
     CONNECTION_HEADERS = {
         # 'X-Session-Token': header.Param('session_token'),
     }

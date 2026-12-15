@@ -1,3 +1,5 @@
+import asyncio
+import json
 import logging
 from types import SimpleNamespace
 from unittest import TestCase
@@ -28,3 +30,38 @@ class TestHub(TestCase):
         hub.deregister(connection)
         self.assertEqual({}, hub.subscriptions)
         self.assertEqual({}, hub.rooms)
+
+    def test_drops_client_that_does_not_read(self):
+        async def run():
+            app = SimpleNamespace(logger=logging.getLogger(), config={'MAX_PENDING_SENDS': 2})
+            app.hub = hub = Hub(app)
+            room = Permission({'target': 'message'})
+            blocked = asyncio.Event()
+            dropped = []
+
+            class Connection:
+                authentication = Authentication([room])
+                pending_sends = 0
+
+                async def send(self, message):
+                    await blocked.wait()
+
+                def drop(self):
+                    dropped.append(self)
+
+            connection = Connection()
+            connection.app = app
+            hub.register(connection)
+            hub.subscribe(Subscription(connection, '1', room))
+
+            message = json.dumps({'rooms': [room], 'data': {}}, default=dict)
+            sends = [asyncio.ensure_future(hub.dispatch_message(message)) for _ in range(3)]
+            await asyncio.sleep(0.01)
+            self.assertEqual(2, connection.pending_sends)
+            self.assertEqual([connection], dropped)
+
+            blocked.set()
+            await asyncio.gather(*sends)
+            self.assertEqual(0, connection.pending_sends)
+
+        asyncio.get_event_loop().run_until_complete(run())
