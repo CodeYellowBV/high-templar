@@ -79,8 +79,14 @@ class TestSubscribe(TestCase):
                     # print(f'trigger done in {time() - start}')
 
                 # print(f'user done in {time() - start1}')
-                await wsx.send('{"type": "status"}')
-                status = json.loads(await wsx.recv())
+                # The server cleans up the closed connection in the background, so give it some time
+                for _ in range(50):
+                    await wsx.send('{"type": "status"}')
+                    status = json.loads(await wsx.recv())
+                    if status['open_connections'] == 1:
+                        break
+                    await asyncio.sleep(0.1)
+
                 self.assertEqual(0, status['num_rooms'])
                 self.assertEqual(1, status['open_connections'])
 
