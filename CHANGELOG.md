@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Unsubscribing now also removes the subscription from its connection. They used
+to pile up until the connection closed, so memory grew and every unsubscribe
+scanned all earlier ones, until a worker was stuck at 100% CPU.
+
 
 ## [3.1.0] - 2026-07-17
 

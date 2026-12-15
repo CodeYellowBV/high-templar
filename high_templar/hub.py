@@ -133,6 +133,9 @@ class Hub:
         room.add_subscription(subscription)
 
     def unsubscribe(self, subscription: Subscription):
+        # Forget it on the connection too, or every later unsubscribe of this connection scans all its old ones
+        self.subscriptions.get(subscription.connection, set()).discard(subscription)
+
         if subscription.permission.hash() not in self.rooms:
             raise NotSubscribedException()
         room = self.rooms[subscription.permission.hash()]
