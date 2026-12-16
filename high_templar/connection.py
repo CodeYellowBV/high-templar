@@ -17,6 +17,8 @@ class Connection:
         self.app = app
         self.websocket = websocket
         self.authentication = None
+        self.pending_sends = 0
+        self.run_task = None
 
         # Create an identification for the connection for debugging and such
         self.ID = str(uuid.uuid4())
@@ -70,7 +72,17 @@ class Connection:
             self.app.logger.debug("{} is inactive for too long. Terminating connection".format(self.ID))
             pass
 
+    def drop(self):
+        """
+        Disconnect a client that stopped reading. It can not be sent a close message, as that would wait behind
+        everything else it does not read.
+        """
+        self.app.logger.warning("{} does not read its messages. Terminating connection".format(self.ID))
+        self.run_task.cancel()
+
     async def run(self):
+        self.run_task = asyncio.current_task()
+
         # First check if we are authenticated
         if not await self.authenticate():
             await self.send({'is_authorized': False})

@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Unsubscribing now also removes the subscription from its connection. They used
+to pile up until the connection closed, so memory grew and every unsubscribe
+scanned all earlier ones, until a worker was stuck at 100% CPU.
+- A client that stops reading its messages is now disconnected once 1000 of them
+are waiting, instead of keeping them all in memory. The `MAX_PENDING_SENDS`
+setting changes that limit.
+
 
 ## [3.1.0] - 2026-07-17
 
